@@ -56,11 +56,8 @@ def _status_label(status: str) -> str:
     return labels.get(status, status.upper())
 
 
-def cmd_scan(args: argparse.Namespace) -> None:
-    """Run a full scan on a manifest."""
-    manifest = _load_manifest(args.manifest)
-    assessment = assess_manifest(manifest)
-
+def _print_assessment(assessment, verbose: bool) -> None:
+    """Render a human-readable assessment to the terminal."""
     print(f"\n╭{'─' * 42}╮")
     print(f"│       {_term_header():^38}       │")
     print(f"╰{'─' * 42}╯")
@@ -106,7 +103,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
         print()
 
     # Verbose: show all findings
-    if args.verbose:
+    if verbose:
         print("\n── Findings ──")
         for f in assessment.findings:
             if f.status != "satisfied":
@@ -115,9 +112,16 @@ def cmd_scan(args: argparse.Namespace) -> None:
                 print(f"     {f.reason}")
         print()
 
-    # JSON output
+
+def cmd_scan(args: argparse.Namespace) -> None:
+    """Run a full scan on a manifest."""
+    manifest = _load_manifest(args.manifest)
+    assessment = assess_manifest(manifest)
+
     if args.json:
         print(json.dumps(assessment.model_dump(), indent=2, default=str))
+    else:
+        _print_assessment(assessment, args.verbose)
 
 
 def cmd_classify(args: argparse.Namespace) -> None:

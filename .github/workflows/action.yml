@@ -1,0 +1,30 @@
+name: GitHub Action
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan an example manifest
+        id: scan
+        uses: ./
+        with:
+          manifest: examples/recruitment-agent.yaml
+          fail-under: "1"
+
+      - name: Verify outputs
+        run: |
+          set -euo pipefail
+          test -n "${{ steps.scan.outputs.score }}"
+          test -n "${{ steps.scan.outputs.status }}"
+          test -s "${{ steps.scan.outputs.report }}"
+          python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "${{ steps.scan.outputs.report }}"

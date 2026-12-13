@@ -1,0 +1,67 @@
+name: AI-Consent Readiness
+description: Deterministic EU AI Act readiness score and gap report for an AI agent manifest
+author: Yabloko Labs
+
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  manifest:
+    description: Path to the AI-Consent manifest (YAML or JSON)
+    required: false
+    default: ai-consent.yaml
+  fail-under:
+    description: Fail the step when the readiness score is below this value (0-100)
+    required: false
+    default: ""
+  output:
+    description: Path for the JSON readiness report
+    required: false
+    default: ai-consent-report.json
+
+outputs:
+  score:
+    description: Overall readiness score (0-100)
+    value: ${{ steps.scan.outputs.score }}
+  status:
+    description: Readiness status band
+    value: ${{ steps.scan.outputs.status }}
+  report:
+    description: Path to the JSON readiness report
+    value: ${{ steps.scan.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install AI-Consent
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -m venv "$RUNNER_TEMP/ai-consent-venv"
+        "$RUNNER_TEMP/ai-consent-venv/bin/pip" install \
+          --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Scan manifest
+      id: scan
+      shell: bash
+      env:
+        MANIFEST: ${{ inputs.manifest }}
+        REPORT: ${{ inputs.output }}
+        FAIL_UNDER: ${{ inputs.fail-under }}
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/ai-consent-venv/bin/ai-consent" scan "$MANIFEST" --json > "$REPORT"
+
+        score=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["score"]["overall_score"])' "$REPORT")
+        status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["score"]["status"])' "$REPORT")
+
+        echo "score=$score" >> "$GITHUB_OUTPUT"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        echo "report=$REPORT" >> "$GITHUB_OUTPUT"
+        echo "EU AI Act readiness: $score/100 ($status)"
+
+        if [ -n "$FAIL_UNDER" ] && [ "$score" -lt "$FAIL_UNDER" ]; then
+          echo "::error::AI-Consent readiness $score is below the required $FAIL_UNDER"
+          exit 1
+        fi

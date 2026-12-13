@@ -107,6 +107,32 @@ ai-consent scan examples/recruitment-agent.yaml --json
 
 ---
 
+## GitHub Action
+
+Run the readiness check in CI and fail the build when the score drops below a threshold:
+
+```yaml
+name: AI Act Readiness
+on: [pull_request]
+
+jobs:
+  ai-consent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: yablokolabs/ai-consent@v0.1.0
+        id: readiness
+        with:
+          manifest: ai-consent.yaml
+          fail-under: 75
+      - name: Show report
+        run: echo "Scored ${{ steps.readiness.outputs.score }} (${{ steps.readiness.outputs.status }})"
+```
+
+The action writes `ai-consent-report.json` (configurable with `output`) and exposes `score`, `status` and `report` outputs. Omit `fail-under` to report without failing the job.
+
+---
+
 ## MCP Installation
 
 ### MCPize (Recommended)

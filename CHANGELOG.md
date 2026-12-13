@@ -2,6 +2,14 @@
 
 All notable changes to AI-Consent will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- GitHub Action (`action.yml`) with `manifest`, `fail-under` and `output` inputs, plus `score`, `status` and `report` outputs
+
+### Fixed
+- `--json` now prints only the JSON document, so reports can be parsed directly
+
 ## [0.1.0] - 2026-08-23
 
 ### Added
